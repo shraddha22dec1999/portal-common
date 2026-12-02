@@ -53,6 +53,19 @@ public class OpaClient {
         return d;
     }
 
+    /** POST /v1/data/{path} with the given input. Returns the result object, or an empty map. */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> query(String path, Map<String, Object> input) {
+        try {
+            Map<String, Object> body = http.post().uri("/v1/data/" + path.replaceFirst("^/", ""))
+                    .body(Map.of("input", input)).retrieve().body(Map.class);
+            Object r = body == null ? null : body.get("result");
+            return r instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+        } catch (RestClientException e) {
+            throw unavailable(e);
+        }
+    }
+
     /** PUT /v1/data/{path}. Used to publish an approved OPA configuration change. */
     public void putData(String path, Object value) {
         try {
