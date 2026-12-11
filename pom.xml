@@ -13,10 +13,18 @@
   <artifactId>portal-common</artifactId>
   <version>1.0.0-SNAPSHOT</version>
   <name>portal-common</name>
-  <description>Shared error handling, OPA client, BFF client and event helpers for the portal services</description>
+  <description>Shared error handling, OPA client, BFF client, Kafka event helpers, OpenAPI and actuator set-up for the portal services</description>
 
   <properties>
     <java.version>21</java.version>
+    <springdoc.version>2.6.0</springdoc.version>
+    <!-- Code quality: mvn verify sonar:sonar (see sonar-scan.sh in self-service-portal). -->
+    <jacoco.version>0.8.13</jacoco.version>
+    <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+    <sonar.projectKey>${project.artifactId}</sonar.projectKey>
+    <sonar.projectName>${project.artifactId}</sonar.projectName>
+    <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <sonar.coverage.exclusions>**/*Application.java</sonar.coverage.exclusions>
   </properties>
 
   <dependencies>
@@ -24,5 +32,57 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.kafka</groupId>
+      <artifactId>spring-kafka</artifactId>
+    </dependency>
+    <!-- OpenAPI docs and Swagger UI for every service (/v3/api-docs, /swagger-ui.html). -->
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+      <version>${springdoc.version}</version>
+    </dependency>
+    <!-- Health, info and metrics for every service. Prometheus scrapes /actuator/prometheus. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+    </dependency>
   </dependencies>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.sonarsource.scanner.maven</groupId>
+          <artifactId>sonar-maven-plugin</artifactId>
+          <version>${sonar-maven-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <!-- Test coverage report (target/site/jacoco/jacoco.xml) for SonarQube. -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
