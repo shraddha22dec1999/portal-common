@@ -9,7 +9,6 @@ import org.apache.kafka.clients.admin.DescribeClusterResult;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.boot.actuate.health.AbstractHealthIndicator;
 import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Component;
  * out of the load balancer.
  */
 @Component("kafka")
-@ConditionalOnProperty(name = "portal.kafka.enabled", havingValue = "true", matchIfMissing = true)
 public class KafkaHealthIndicator extends AbstractHealthIndicator implements DisposableBean {
     private static final int TIMEOUT_MS = 3000;
     private final AdminClient admin;
