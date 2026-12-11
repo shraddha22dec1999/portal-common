@@ -7,6 +7,7 @@ import java.util.List;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
@@ -24,6 +25,7 @@ import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
  * parked on {@code <topic>.DLT} so one bad message cannot block the partition.
  */
 @Configuration
+@ConditionalOnProperty(name = "portal.kafka.enabled", havingValue = "true", matchIfMissing = true)
 public class KafkaConfig {
 
     @Bean
