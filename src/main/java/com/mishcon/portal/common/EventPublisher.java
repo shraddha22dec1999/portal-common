@@ -1,42 +1,86 @@
 package com.mishcon.portal.common;
 
-import java.util.Map;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mishcon.portal.common.events.AuditEvent;
+import com.mishcon.portal.common.events.NotificationEvent;
+import com.mishcon.portal.common.events.Topics;
+import java.time.Instant;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Sends audit entries and notifications to their services through the BFF. Best effort: a failure
- * here is logged and never breaks the user's request. Swap this class for a Kafka producer when
- * you want asynchronous delivery. The callers do not change.
+ * Publishes portal events to Kafka as JSON (topics in {@link Topics}).
+ *
+ * <p>Inside a database transaction the event is sent only after the commit, so a rolled-back
+ * change never produces an event. Sending is best effort: a broker failure is logged and never
+ * breaks the user's request. Callers that need delivery guarantees (provisioning) re-send until
+ * they see a result, and consumers drop duplicates by {@code eventId}.
  */
 @Component
 public class EventPublisher {
     private static final Logger log = LoggerFactory.getLogger(EventPublisher.class);
-    private final BffClient bff;
 
-    public EventPublisher(BffClient bff) {
-        this.bff = bff;
+    private final KafkaTemplate<String, String> kafka;
+    private final ObjectMapper json;
+    private final String source;
+
+    public EventPublisher(KafkaTemplate<String, String> kafka, ObjectMapper json,
+                          @Value("${spring.application.name:unknown}") String source) {
+        this.kafka = kafka;
+        this.json = json;
+        this.source = source;
     }
 
     public void audit(String actor, String action, String requestId, String message) {
-        try {
-            bff.http().post().uri("/internal/audit")
-                    .body(Map.of("actor", actor, "action", action,
-                            "requestId", requestId == null ? "" : requestId, "message", message))
-                    .retrieve().toBodilessEntity();
-        } catch (Exception e) {
-            log.warn("Could not write audit entry {}: {}", action, e.getMessage());
-        }
+        String rid = requestId == null ? "" : requestId;
+        publish(Topics.AUDIT, rid.isEmpty() ? null : rid,
+                new AuditEvent(newId(), Instant.now(), source, actor, action, rid, message));
     }
 
     public void notify(String to, String subject, String body) {
+        publish(Topics.NOTIFICATIONS, to, new NotificationEvent(newId(), Instant.now(), source, to, subject, body));
+    }
+
+    /** Sends {@code event} as JSON to {@code topic}. Messages with the same key stay in order. */
+    public void publish(String topic, String key, Object event) {
+        String payload;
         try {
-            bff.http().post().uri("/internal/notifications")
-                    .body(Map.of("recipient", to, "subject", subject, "body", body))
-                    .retrieve().toBodilessEntity();
-        } catch (Exception e) {
-            log.warn("Could not send notification to {}: {}", to, e.getMessage());
+            payload = json.writeValueAsString(event);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Cannot serialise " + event.getClass().getSimpleName(), e);
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    send(topic, key, payload);
+                }
+            });
+        } else {
+            send(topic, key, payload);
+        }
+    }
+
+    public static String newId() {
+        return UUID.randomUUID().toString();
+    }
+
+    private void send(String topic, String key, String payload) {
+        try {
+            kafka.send(topic, key, payload).whenComplete((result, e) -> {
+                if (e != null) {
+                    log.warn("Could not publish to {} (key {}): {}", topic, key, e.getMessage());
+                }
+            });
+        } catch (RuntimeException e) {
+            log.warn("Could not publish to {} (key {}): {}", topic, key, e.getMessage());
         }
     }
 }
