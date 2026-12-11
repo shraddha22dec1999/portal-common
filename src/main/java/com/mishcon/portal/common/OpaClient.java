@@ -16,17 +16,8 @@ import org.springframework.web.client.RestClientException;
 public class OpaClient {
     private final RestClient http;
 
-    public OpaClient(@Value("${portal.opa.url:http://localhost:8181}") String url,
-                     @Value("${OPA_AUTH_USERNAME:}") String username,
-                     @Value("${OPA_AUTH_PASSWORD:}") String password) {
-        RestClient.Builder builder = RestClient.builder().baseUrl(url);
-        if (!username.isBlank() || !password.isBlank()) {
-            if (username.isBlank() || password.isBlank()) {
-                throw new IllegalStateException("OPA_AUTH_USERNAME and OPA_AUTH_PASSWORD must be set together");
-            }
-            builder.defaultHeaders(headers -> headers.setBasicAuth(username, password));
-        }
-        this.http = builder.build();
+    public OpaClient(@Value("${portal.opa.url:http://localhost:8181}") String url) {
+        this.http = RestClient.builder().baseUrl(url).build();
     }
 
     public record Decision(boolean allow, List<String> reasons, List<String> approvers) {

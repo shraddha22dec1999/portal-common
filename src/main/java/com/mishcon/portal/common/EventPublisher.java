@@ -30,15 +30,12 @@ public class EventPublisher {
     private final KafkaTemplate<String, String> kafka;
     private final ObjectMapper json;
     private final String source;
-    private final boolean enabled;
 
     public EventPublisher(KafkaTemplate<String, String> kafka, ObjectMapper json,
-                          @Value("${spring.application.name:unknown}") String source,
-                          @Value("${portal.kafka.enabled:true}") boolean enabled) {
+                          @Value("${spring.application.name:unknown}") String source) {
         this.kafka = kafka;
         this.json = json;
         this.source = source;
-        this.enabled = enabled;
     }
 
     public void audit(String actor, String action, String requestId, String message) {
@@ -53,9 +50,6 @@ public class EventPublisher {
 
     /** Sends {@code event} as JSON to {@code topic}. Messages with the same key stay in order. */
     public void publish(String topic, String key, Object event) {
-        if (!enabled) {
-            return;
-        }
         String payload;
         try {
             payload = json.writeValueAsString(event);
