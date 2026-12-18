@@ -20,4 +20,6 @@ public record ProvisioningRequested(
         /** Optional. For an approved OPA change: the data path, for example catalogs/iam_catalogue/visible_to. */
         String opaPath,
         /** Optional. The new value for opaPath: any JSON (object, array, string...). */
-        Object opaValue) {}
+        Object opaValue,
+        /** Optional. Set for joiner and leaver requests. */
+        PersonChange person) {}

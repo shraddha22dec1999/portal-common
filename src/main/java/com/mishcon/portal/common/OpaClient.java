@@ -66,6 +66,17 @@ public class OpaClient {
         }
     }
 
+    /** GET /v1/data/{path}. Returns the document at path, or null when there is none. */
+    @SuppressWarnings("unchecked")
+    public Object getData(String path) {
+        try {
+            Map<String, Object> body = http.get().uri("/v1/data/" + path.replaceFirst("^/", "")).retrieve().body(Map.class);
+            return body == null ? null : body.get("result");
+        } catch (RestClientException e) {
+            throw unavailable(e);
+        }
+    }
+
     /** PUT /v1/data/{path}. Used to publish an approved OPA configuration change. */
     public void putData(String path, Object value) {
         try {
