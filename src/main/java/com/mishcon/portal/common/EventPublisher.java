@@ -30,12 +30,18 @@ public class EventPublisher {
     private final KafkaTemplate<String, String> kafka;
     private final ObjectMapper json;
     private final String source;
+    private final boolean enabled;
+    private final HttpEventRelay relay;
 
     public EventPublisher(KafkaTemplate<String, String> kafka, ObjectMapper json,
-                          @Value("${spring.application.name:unknown}") String source) {
+                          @Value("${spring.application.name:unknown}") String source,
+                          @Value("${portal.kafka.enabled:true}") boolean enabled,
+                          HttpEventRelay relay) {
         this.kafka = kafka;
         this.json = json;
         this.source = source;
+        this.enabled = enabled;
+        this.relay = relay;
     }
 
     public void audit(String actor, String action, String requestId, String message) {
@@ -48,8 +54,15 @@ public class EventPublisher {
         publish(Topics.NOTIFICATIONS, to, new NotificationEvent(newId(), Instant.now(), source, to, subject, body));
     }
 
-    /** Sends {@code event} as JSON to {@code topic}. Messages with the same key stay in order. */
+    /**
+     * Sends {@code event} as JSON to {@code topic}. Messages with the same key stay in order.
+     * Without Kafka the event goes over HTTP if {@link HttpEventRelay} has a URL for the topic,
+     * and is dropped otherwise.
+     */
     public void publish(String topic, String key, Object event) {
+        if (!enabled && !relay.handles(topic)) {
+            return;
+        }
         String payload;
         try {
             payload = json.writeValueAsString(event);
@@ -73,6 +86,10 @@ public class EventPublisher {
     }
 
     private void send(String topic, String key, String payload) {
+        if (!enabled) {
+            relay.send(topic, payload);
+            return;
+        }
         try {
             kafka.send(topic, key, payload).whenComplete((result, e) -> {
                 if (e != null) {
