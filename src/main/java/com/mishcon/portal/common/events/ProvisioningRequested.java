@@ -1,6 +1,7 @@
 package com.mishcon.portal.common.events;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * The last approval is in: grant the access. Provisioning treats it idempotently per
@@ -17,7 +18,14 @@ public record ProvisioningRequested(
         boolean permanent,
         int months,
         int days,
+        String cmdbCiId,
+        String freshserviceServiceItemId,
         /** Optional. For an approved OPA change: the data path, for example catalogs/iam_catalogue/visible_to. */
         String opaPath,
         /** Optional. The new value for opaPath: any JSON (object, array, string...). */
-        Object opaValue) {}
+        Object opaValue,
+        String directoryGroupName,
+        String directoryGroupDescription,
+        String directoryTargetUser,
+        List<String> directoryRequiredKts,
+        Instant expiresAt) {}

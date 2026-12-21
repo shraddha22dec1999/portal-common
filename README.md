@@ -21,11 +21,14 @@ Shared library for the self service portal microservices:
 | Topic | Payload | Producer | Consumer | Key |
 |---|---|---|---|---|
 | `portal.audit` | `AuditEvent` | every service and the BFF | audit-service | requestId (or none) |
-| `portal.notifications` | `NotificationEvent` | request, provisioning | notification-service | recipient |
+| `portal.notifications` | `NotificationEvent`, `NotificationResolutionEvent` | request, provisioning | notification-service | recipient |
 | `portal.provisioning.requested` | `ProvisioningRequested` | request-service | provisioning-service | requestId |
 | `portal.provisioning.completed` | `ProvisioningCompleted` | provisioning-service | request-service | requestId |
 
 Delivery is at least once. Every event carries an `eventId`; consumers drop duplicates.
+Approval reminders carry a request ID. When an approver completes or delegates that step, the
+request service publishes a resolution event keyed by that approver; notification-service marks
+only that person's matching approval reminders as read.
 
 Each service needs the broker address (`KAFKA_BOOTSTRAP_SERVERS`, default `localhost:9092`). Topic
 partitions and replicas: `portal.kafka.partitions` (3) and `portal.kafka.replication-factor` (1;

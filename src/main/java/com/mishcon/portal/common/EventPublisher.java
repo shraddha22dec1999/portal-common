@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mishcon.portal.common.events.AuditEvent;
 import com.mishcon.portal.common.events.NotificationEvent;
+import com.mishcon.portal.common.events.NotificationResolutionEvent;
 import com.mishcon.portal.common.events.Topics;
 import java.time.Instant;
 import java.util.UUID;
@@ -46,6 +47,16 @@ public class EventPublisher {
 
     public void notify(String to, String subject, String body) {
         publish(Topics.NOTIFICATIONS, to, new NotificationEvent(newId(), Instant.now(), source, to, subject, body));
+    }
+
+    public void notifyApproval(String to, String subject, String body, String requestId) {
+        publish(Topics.NOTIFICATIONS, to, new NotificationEvent(newId(), Instant.now(), source, to, subject, body,
+                requestId, NotificationEvent.Kind.APPROVAL_REQUIRED));
+    }
+
+    public void resolveApproval(String recipient, String requestId) {
+        publish(Topics.NOTIFICATIONS, recipient, new NotificationResolutionEvent(
+                NotificationResolutionEvent.APPROVAL_RESOLVED, newId(), Instant.now(), source, recipient, requestId));
     }
 
     /** Sends {@code event} as JSON to {@code topic}. Messages with the same key stay in order. */
