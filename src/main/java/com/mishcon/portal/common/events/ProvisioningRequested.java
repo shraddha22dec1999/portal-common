@@ -1,6 +1,7 @@
 package com.mishcon.portal.common.events;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -28,4 +29,8 @@ public record ProvisioningRequested(
         String directoryGroupDescription,
         String directoryTargetUser,
         List<String> directoryRequiredKts,
-        Instant expiresAt) {}
+        Instant expiresAt,
+        /** The requester's backup owner: the person a leaver hands over to. */
+        String backupOwner,
+        /** Joiner: the start date. Leaver: the last working day. Null for other requests. */
+        LocalDate journeyDate) {}
