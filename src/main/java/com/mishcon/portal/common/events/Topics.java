@@ -9,7 +9,7 @@ import java.util.List;
 public final class Topics {
     /** {@link AuditEvent}. Produced by every service, consumed by audit-service. */
     public static final String AUDIT = "portal.audit";
-    /** {@link NotificationEvent}. Produced by request and provisioning, consumed by notification-service. */
+    /** {@link NotificationEvent} and {@link NotificationResolutionEvent}; consumed by notification-service. */
     public static final String NOTIFICATIONS = "portal.notifications";
     /** {@link ProvisioningRequested}. Produced by request-service, consumed by provisioning-service. Keyed by requestId. */
     public static final String PROVISIONING_REQUESTED = "portal.provisioning.requested";
