@@ -2,6 +2,7 @@ package com.mishcon.portal.common.events;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The last approval is in: grant the access. Provisioning treats it idempotently per
@@ -30,4 +31,10 @@ public record ProvisioningRequested(
         List<String> directoryRequiredKts,
         Instant expiresAt,
         /** Optional. Set for joiner and leaver requests. */
-        PersonChange person) {}
+        PersonChange person,
+        String targetUser,
+        Map<String, String> details) {
+    public ProvisioningRequested {
+        details = details == null ? Map.of() : Map.copyOf(details);
+    }
+}
