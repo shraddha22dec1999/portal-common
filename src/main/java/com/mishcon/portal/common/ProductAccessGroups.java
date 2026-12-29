@@ -1,8 +1,10 @@
 package com.mishcon.portal.common;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 public final class ProductAccessGroups {
     public static final String REPOSITORY_READERS = "Product-Repository-Readers";
@@ -88,6 +90,23 @@ public final class ProductAccessGroups {
             }
         }
         return null;
+    }
+
+    /** The repositories in a request's "repository" detail: one name, or several separated by commas. */
+    public static List<String> repositories(String detail) {
+        return detail == null ? List.of() : Arrays.stream(detail.split(",")).map(String::trim)
+                .filter(name -> !name.isEmpty()).distinct().toList();
+    }
+
+    /** Every group a request asks for: one per repository, otherwise one, or none when L1 and L2 decide. */
+    public static List<String> groupsForRequest(String capability, String option, Map<String, String> details) {
+        if ("Grant repository access".equalsIgnoreCase(capability)) {
+            return repositories(details.get("repository")).stream()
+                    .map(name -> forRequest(capability, option, Map.of("repository", name)))
+                    .filter(Objects::nonNull).distinct().toList();
+        }
+        String group = forRequest(capability, option, details);
+        return group == null ? List.of() : List.of(group);
     }
 
     /** Read access every Product team member holds. */
